@@ -469,12 +469,21 @@ textarea{resize:vertical;min-height:60px}
 
 <!-- REPORT MODAL -->
 <div class="modal-overlay hidden" id="modal-report">
-  <div class="modal" style="max-width:660px">
+  <div class="modal" style="max-width:760px">
     <div class="modal-header"><div class="modal-title">Generate test report</div><button class="btn btn-ghost btn-sm" onclick="closeModal('report')">✕</button></div>
     <div class="modal-body">
-      <div class="form-row"><div class="form-group"><label>Sample ID *</label><select id="r-sample" onchange="updateReportFields()"><option value="">Select sample</option></select></div><div class="form-group"><label>Overall result *</label><select id="r-result" onchange="updatePreview()"><option>Pass</option><option>Fail</option><option>Conditional Pass</option></select></div></div>
+      <div class="form-row">
+        <div class="form-group"><label>Sample ID *</label><select id="r-sample" onchange="updateReportFields()"><option value="">Select sample</option></select></div>
+        <div class="form-group"><label>Overall result *</label><select id="r-result" onchange="updatePreview()"><option>Pass</option><option>Fail</option><option>Conditional Pass</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Tested by</label><input id="r-tester" placeholder="Technician name" oninput="updatePreview()"></div>
+        <div class="form-group"><label>Ref. standard</label><input id="r-std" placeholder="e.g. IS 3400, ASTM D412" oninput="updatePreview()"></div>
+      </div>
+      <div class="divider"></div>
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px">Test results</div>
       <div id="r-test-fields" style="margin-bottom:12px"></div>
-      <div class="form-row full"><div class="form-group"><label>Tested by</label><input id="r-tester" placeholder="Technician name" oninput="updatePreview()"></div></div>
+      <div class="divider"></div>
       <div class="form-row full"><div class="form-group"><label>Remarks / observations</label><textarea id="r-remarks" placeholder="Any observations..." oninput="updatePreview()"></textarea></div></div>
       <div style="margin-top:12px"><div style="font-size:12px;color:var(--text3);margin-bottom:6px">Report preview</div><div class="report-preview" id="report-preview">Select a sample to preview...</div></div>
     </div>
@@ -756,6 +765,10 @@ function openModal(m){
     sel.innerHTML='<option value="">Select sample</option>'+samples.map(s=>`<option value="${s.id}">${s.id} — ${s.client} (${s.material})</option>`).join('');
     document.getElementById('r-test-fields').innerHTML='';
     document.getElementById('report-preview').textContent='Select a sample to preview...';
+    const rstd=document.getElementById('r-std');if(rstd)rstd.value='';
+    const rtester=document.getElementById('r-tester');if(rtester)rtester.value='';
+    const rremarks=document.getElementById('r-remarks');if(rremarks)rremarks.value='';
+    document.getElementById('r-result').value='Pass';
   }
   document.getElementById('modal-'+m).classList.remove('hidden');
 }
@@ -1499,45 +1512,236 @@ function confirmStatus(){const s=samples.find(x=>x.id===statusTarget);if(s){s.st
 // -- REPORTS ------------------------------------------------------------
 function updateReportFields(){
   const id=document.getElementById('r-sample').value;
-  const s=samples.find(x=>x.id===id);if(!s){document.getElementById('r-test-fields').innerHTML='';return;}
-  document.getElementById('r-test-fields').innerHTML=`<div style="display:grid;grid-template-columns:1fr 110px 110px;gap:8px;font-size:11px;color:var(--text3);margin-bottom:6px"><span>Test</span><span>Observed value</span><span>Spec / Limit</span></div>`+
-    s.tests.map(t=>`<div style="display:grid;grid-template-columns:1fr 110px 110px;gap:8px;align-items:center;margin-bottom:8px">
-      <span style="font-size:13px">${t}</span>
-      <input id="rv-${t.replace(/[\s\/()%°,.']+/g,'_')}" placeholder="Value" style="font-size:12px;padding:6px 8px" oninput="updatePreview()">
-      <input id="rs-${t.replace(/[\s\/()%°,.']+/g,'_')}" placeholder="Spec" style="font-size:12px;padding:6px 8px" oninput="updatePreview()">
-    </div>`).join('');
+  const s=samples.find(x=>x.id===id);
+  if(!s){document.getElementById('r-test-fields').innerHTML='';document.getElementById('report-preview').textContent='Select a sample to preview...';return;}
+
+  // default reps per test: look up PRICE_DATA
+  function defaultReps(testName){
+    const t=PRICE_DATA.find(p=>p.name===testName);
+    if(!t) return 3;
+    if(t.pieces) return t.pieces;
+    // fallback by type
+    if(testName.toLowerCase().includes('tensile')||testName.toLowerCase().includes('elongation')||testName.toLowerCase().includes('modulus')) return 5;
+    if(testName.toLowerCase().includes('hardness')) return 5;
+    if(testName.toLowerCase().includes('tear')) return 5;
+    if(testName.toLowerCase().includes('compression set')) return 3;
+    if(testName.toLowerCase().includes('specific gravity')) return 3;
+    return 3;
+  }
+
+  const html = s.tests.map((testName,ti)=>{
+    const tData = PRICE_DATA.find(p=>p.name===testName);
+    const unit = tData?.unit||'';
+    const std  = tData?.std||'';
+    const reps = defaultReps(testName);
+    const key  = testName.replace(/[\s\/()%°,.']+/g,'_');
+
+    return `<div style="background:var(--bg3);border-radius:8px;padding:12px 14px;margin-bottom:10px" id="rtf-${ti}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <div>
+          <span style="font-size:13px;font-weight:600;color:var(--text)">${testName}</span>
+          ${unit?`<span style="font-size:11px;color:var(--text3);margin-left:6px">(${unit})</span>`:''}
+          ${std?`<span style="font-size:10px;color:var(--text3);margin-left:8px">${std}</span>`:''}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <label style="font-size:11px;color:var(--text3)">Entry mode:</label>
+          <select id="rmode-${key}" onchange="toggleTestMode('${key}','${testName}',${ti})" style="font-size:11px;padding:4px 6px">
+            <option value="raw">Raw readings (auto-calculate)</option>
+            <option value="direct">Direct reported value</option>
+          </select>
+        </div>
+      </div>
+      <!-- Raw readings mode -->
+      <div id="raw-${key}">
+        <div style="display:grid;grid-template-columns:80px 1fr 120px 100px;gap:8px;align-items:center;margin-bottom:6px;font-size:11px;color:var(--text3)">
+          <span>Replications</span><span>Individual readings (space-separated)</span><span>Reported value</span><span>Method</span>
+        </div>
+        <div style="display:grid;grid-template-columns:80px 1fr 120px 100px;gap:8px;align-items:start">
+          <input type="number" id="rreps-${key}" value="${reps}" min="1" max="20" style="padding:5px 7px;font-size:12px" oninput="recalcStats('${key}','${testName}')">
+          <div>
+            <div id="readings-wrap-${key}" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px"></div>
+            <input type="text" id="readings-raw-${key}" placeholder="e.g. 12.3 11.8 12.1 12.5 11.9" style="font-size:12px;padding:5px 7px;width:100%" oninput="parseReadings('${key}','${testName}')">
+          </div>
+          <input readonly id="rv-${key}" placeholder="Auto" style="font-size:13px;font-weight:600;padding:5px 7px;color:var(--teal);font-family:var(--mono);background:var(--bg4)">
+          <select id="rstat-${key}" onchange="recalcStats('${key}','${testName}')" style="font-size:11px;padding:5px 6px">
+            <option value="median">Median</option>
+            <option value="mean">Mean</option>
+            <option value="min">Min</option>
+            <option value="max">Max</option>
+          </select>
+        </div>
+        <div id="rstat-summary-${key}" style="font-size:11px;color:var(--text3);margin-top:6px;font-family:var(--mono)"></div>
+      </div>
+      <!-- Direct mode -->
+      <div id="direct-${key}" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="form-group"><label>Reported value *</label><input id="rdirect-${key}" placeholder="Enter value" style="font-size:13px;padding:6px 8px;font-family:var(--mono)" oninput="updatePreview()"></div>
+          <div class="form-group"><label>Spec / Limit</label><input id="rs-${key}" placeholder="e.g. min 12 MPa" style="font-size:12px;padding:6px 8px" oninput="updatePreview()"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('r-test-fields').innerHTML = html;
+  // init reading inputs
+  s.tests.forEach(testName=>{
+    const key = testName.replace(/[\s\/()%°,.']+/g,'_');
+    initReadingInputs(key, defaultReps(testName));
+  });
   updatePreview();
 }
+
+function initReadingInputs(key, reps){
+  const wrap = document.getElementById('readings-wrap-'+key);
+  if(!wrap) return;
+  wrap.innerHTML = Array.from({length:reps},(_,i)=>`
+    <input type="number" step="any" id="rr-${key}-${i}" placeholder="${i+1}"
+      style="width:60px;padding:4px 6px;font-size:12px;font-family:var(--mono);text-align:center"
+      oninput="recalcStats('${key}')">
+  `).join('');
+}
+
+function toggleTestMode(key, testName, ti){
+  const mode = document.getElementById('rmode-'+key)?.value;
+  document.getElementById('raw-'+key).style.display = mode==='raw'?'':'none';
+  document.getElementById('direct-'+key).style.display = mode==='direct'?'':'none';
+  updatePreview();
+}
+
+function parseReadings(key){
+  const raw = document.getElementById('readings-raw-'+key)?.value||'';
+  const nums = raw.trim().split(/[\s,]+/).map(Number).filter(n=>!isNaN(n)&&n!==0||raw.trim()!=='');
+  const reps = parseInt(document.getElementById('rreps-'+key)?.value)||3;
+  // update individual boxes
+  for(let i=0;i<reps;i++){
+    const inp = document.getElementById(`rr-${key}-${i}`);
+    if(inp) inp.value = nums[i]!=null && !isNaN(nums[i]) ? nums[i] : '';
+  }
+  recalcStats(key);
+}
+
+function recalcStats(key){
+  const reps = parseInt(document.getElementById('rreps-'+key)?.value)||3;
+  // also update reading boxes count if reps changed
+  const wrap = document.getElementById('readings-wrap-'+key);
+  if(wrap && wrap.children.length !== reps) initReadingInputs(key, reps);
+
+  const vals = [];
+  for(let i=0;i<reps;i++){
+    const v = parseFloat(document.getElementById(`rr-${key}-${i}`)?.value);
+    if(!isNaN(v)) vals.push(v);
+  }
+  if(!vals.length){
+    const rv = document.getElementById('rv-'+key);
+    if(rv) rv.value='';
+    const sm = document.getElementById('rstat-summary-'+key);
+    if(sm) sm.textContent='';
+    updatePreview(); return;
+  }
+
+  const sorted = [...vals].sort((a,b)=>a-b);
+  const n = sorted.length;
+  const median = n%2===0 ? (sorted[n/2-1]+sorted[n/2])/2 : sorted[Math.floor(n/2)];
+  const mean = vals.reduce((a,b)=>a+b,0)/n;
+  const minV = sorted[0], maxV = sorted[n-1];
+
+  const method = document.getElementById('rstat-'+key)?.value||'median';
+  const reported = method==='median'?median : method==='mean'?mean : method==='min'?minV : maxV;
+
+  const rv = document.getElementById('rv-'+key);
+  if(rv) rv.value = parseFloat(reported.toFixed(3));
+
+  const sm = document.getElementById('rstat-summary-'+key);
+  if(sm) sm.textContent = `n=${n} | Median: ${median.toFixed(3)} | Mean: ${mean.toFixed(3)} | Min: ${minV} | Max: ${maxV} | Reported (${method}): ${parseFloat(reported.toFixed(3))}`;
+
+  updatePreview();
+}
+
+function getTestResult(testName){
+  // returns {value, spec, readings, stat, mode}
+  const key = testName.replace(/[\s\/()%°,.']+/g,'_');
+  const modeEl = document.getElementById('rmode-'+key);
+  const mode = modeEl ? modeEl.value : 'direct';
+  const spec = document.getElementById('rs-'+key)?.value||'';
+
+  if(mode==='direct'){
+    return {value: document.getElementById('rdirect-'+key)?.value||'—', spec, mode:'direct', readings:[], stat:''};
+  }
+  // raw mode
+  const reps = parseInt(document.getElementById('rreps-'+key)?.value)||3;
+  const readings = [];
+  for(let i=0;i<reps;i++){
+    const v = document.getElementById(`rr-${key}-${i}`)?.value;
+    if(v!==undefined && v!=='') readings.push(parseFloat(v));
+  }
+  const value = document.getElementById('rv-'+key)?.value||'—';
+  const stat  = document.getElementById('rstat-'+key)?.value||'median';
+  const smText = document.getElementById('rstat-summary-'+key)?.textContent||'';
+  return {value, spec, mode:'raw', readings, stat, smText};
+}
+
 function updatePreview(){
-  const id=document.getElementById('r-sample').value;const s=samples.find(x=>x.id===id);if(!s)return;
+  const id=document.getElementById('r-sample').value;
+  const s=samples.find(x=>x.id===id);if(!s)return;
   const result=document.getElementById('r-result').value;
   const tester=document.getElementById('r-tester').value||'—';
+  const refStd=document.getElementById('r-std')?.value||s.std||'—';
   const remarks=document.getElementById('r-remarks').value||'None';
-  const rows=s.tests.map(t=>{const key=t.replace(/[\s\/()%°,.']+/g,'_');const val=document.getElementById('rv-'+key)?.value||'—';const spec=document.getElementById('rs-'+key)?.value||'—';return`  ${t.substring(0,26).padEnd(28)} ${val.padEnd(14)} ${spec}`;}).join('\n');
-  document.getElementById('report-preview').textContent=
+
+  const rows = s.tests.map(t=>{
+    const r = getTestResult(t);
+    const readingsStr = r.readings.length ? `[${r.readings.join(', ')}]` : '';
+    return `  ${t.substring(0,26).padEnd(28)} ${String(r.value).padEnd(14)} ${r.spec.padEnd(16)} ${readingsStr}`;
+  }).join('\n');
+
+  document.getElementById('report-preview').textContent =
 `TEST REPORT
------------------------------------------------
-Sample ID   : ${s.id}
-Client      : ${s.client}
-Material    : ${s.material}
-Test Type   : ${s.nabl==='nabl'?'NABL':'Non-NABL'}
-Date        : ${new Date().toLocaleDateString('en-IN')}
-Tested by   : ${tester}
-Result      : ${result}
------------------------------------------------
-TEST                         VALUE          SPEC/LIMIT
+==============================================
+Sample ID  : ${s.id}
+Client     : ${s.client}
+Material   : ${s.material}
+Test Type  : ${s.nabl==='nabl'?'NABL':'Non-NABL'}
+Standard   : ${refStd}
+Date       : ${new Date().toLocaleDateString('en-IN')}
+Tested by  : ${tester}
+Result     : ${result}
+----------------------------------------------
+TEST                       REPORTED       SPEC/LIMIT     READINGS
 ${rows}
------------------------------------------------
+----------------------------------------------
 Remarks: ${remarks}
------------------------------------------------
-RubberLab Testing Laboratory`;
+==============================================
+Attuned Polymers Private Limited`;
 }
+
 function addReport(){
-  const sid=document.getElementById('r-sample').value;if(!sid){alert('Select a sample.');return;}
+  const sid=document.getElementById('r-sample').value;
+  if(!sid){alert('Select a sample.');return;}
   const s=samples.find(x=>x.id===sid);
-  reports.unshift({id:genId('RPT',reports),sampleId:sid,client:s.client,material:s.material,result:document.getElementById('r-result').value,tester:document.getElementById('r-tester').value,status:'Generated',date:new Date().toLocaleDateString('en-IN')});
-  s.status='Done';save();closeModal('report');renderReports();renderSamples();renderDash();
+
+  // collect full test data
+  const testData = s.tests.map(t=>({
+    name: t,
+    ...getTestResult(t)
+  }));
+
+  reports.unshift({
+    id:genId('RPT',reports),
+    sampleId:sid,
+    client:s.client,
+    material:s.material,
+    result:document.getElementById('r-result').value,
+    tester:document.getElementById('r-tester').value,
+    refStd:document.getElementById('r-std')?.value||s.std||'',
+    remarks:document.getElementById('r-remarks').value,
+    testData,
+    status:'Generated',
+    date:new Date().toLocaleDateString('en-IN')
+  });
+  s.status='Done';
+  save();closeModal('report');renderReports();renderSamples();renderDash();
 }
+
 function renderReports(){
   const tb=document.getElementById('reports-table');
   if(!reports.length){tb.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text3)">No reports yet.</td></tr>`;return;}
@@ -1550,19 +1754,85 @@ function renderReports(){
     <td><button class="btn btn-ghost btn-sm" onclick="printReport('${r.id}')">Print</button></td>
   </tr>`).join('');
 }
+
 function printReport(id){
-  const r=reports.find(x=>x.id===id);const s=samples.find(x=>x.id===r?.sampleId);if(!r||!s)return;
+  const r=reports.find(x=>x.id===id);
+  const s=samples.find(x=>x.id===r?.sampleId);
+  if(!r||!s)return;
   const w=window.open('','_blank');
-  w.document.write(`<html><head><title>Report ${r.id}</title><style>body{font-family:Arial,sans-serif;padding:40px;max-width:680px;margin:auto}h2{color:#0a6e5c}.meta{font-size:13px;color:#555;line-height:1.8;margin-bottom:16px;background:#f0f9f6;padding:12px 16px;border-radius:6px}.result-box{display:inline-block;padding:8px 20px;border-radius:6px;font-size:16px;font-weight:bold;margin-bottom:16px}.pass{background:#e6faf5;color:#0a6e5c}.fail{background:#ffe6e6;color:#c00}.cond{background:#fff7e6;color:#b36000}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f9f6;color:#0a6e5c}.footer{margin-top:32px;font-size:11px;color:#888;border-top:1px solid #eee;padding-top:12px}<\/style><\/head><body>
-    <h2>Test Report — ${r.id}</h2>
-    <div class="meta"><strong>Sample ID:</strong> ${s.id} &nbsp;&nbsp; <strong>Date:</strong> ${r.date}<br><strong>Client:</strong> ${s.client} &nbsp;&nbsp; <strong>Material:</strong> ${s.material}<br>${s.std?`<strong>Standard:</strong> ${s.std}<br>`:''}<strong>Test type:</strong> ${s.nabl==='nabl'?'NABL':'Non-NABL'} &nbsp;&nbsp; <strong>Tested by:</strong> ${r.tester||'—'}</div>
-    <div class="result-box ${r.result==='Pass'?'pass':r.result==='Fail'?'fail':'cond'}">${r.result}</div>
-    <table><tr><th>#</th><th>Test</th><th>Observed value</th><th>Spec / Limit</th></tr>${s.tests.map((t,i)=>`<tr><td>${i+1}</td><td>${t}</td><td>—</td><td>—</td></tr>`).join('')}</table>
-    <div class="footer">Generated by RubberLab Testing Laboratory · ${r.date}</div>
-  <\/body><\/html>`);w.document.close();w.print();
+
+  // Build test rows — with raw readings if available
+  const testRows = (r.testData||s.tests.map(t=>({name:t,value:'—',spec:'—',mode:'direct',readings:[]}))).map((td,i)=>{
+    const tData = PRICE_DATA.find(p=>p.name===td.name);
+    const unit = tData?.unit||'';
+    const hasReadings = td.mode==='raw' && td.readings && td.readings.length>0;
+    const statLine = hasReadings ? `<br><span style="font-size:10px;color:#888">Readings: ${td.readings.join(', ')} &nbsp;|&nbsp; Reported: ${td.stat||'median'}</span>` : '';
+    return `<tr>
+      <td style="text-align:center">${i+1}</td>
+      <td>${td.name}${statLine}</td>
+      <td style="text-align:center">${unit}</td>
+      <td style="text-align:center;font-weight:600;color:#0a6e5c;font-family:monospace">${td.value||'—'}</td>
+      <td style="text-align:center">${td.spec||'—'}</td>
+      <td style="text-align:center">${
+        hasReadings && td.smText
+          ? `<span style="font-size:10px;color:#555">${td.smText.replace(/\|/g,'&nbsp;|&nbsp;')}</span>`
+          : '—'
+      }</td>
+    </tr>`;
+  }).join('');
+
+  const resultColor = r.result==='Pass'?'#0a6e5c':r.result==='Fail'?'#c00':'#b36000';
+  const resultBg = r.result==='Pass'?'#e6faf5':r.result==='Fail'?'#ffe6e6':'#fff7e6';
+
+  w.document.write(`<!DOCTYPE html><html><head><title>Report ${r.id}<\/title><style>
+    *{box-sizing:border-box}
+    body{font-family:Arial,sans-serif;padding:36px;max-width:780px;margin:auto;color:#222;font-size:12px}
+    h2{color:#0a6e5c;margin-bottom:2px;font-size:16px}
+    .meta{font-size:12px;color:#444;line-height:1.9;margin-bottom:14px;background:#f0f9f6;padding:12px 16px;border-radius:6px;border-left:4px solid #0a6e5c;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+    .result-badge{display:inline-block;padding:6px 18px;border-radius:6px;font-size:14px;font-weight:bold;margin-bottom:14px;background:${resultBg};color:${resultColor}}
+    table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+    th{background:#0a6e5c;color:#fff;padding:7px 10px;text-align:left;font-size:11px}
+    td{border:1px solid #ddd;padding:6px 10px;vertical-align:top}
+    tr:nth-child(even) td{background:#fafafa}
+    .remarks{margin-top:12px;padding:10px 14px;background:#fffbf0;border-radius:6px;font-size:12px;border-left:3px solid #f5a623}
+    .footer{margin-top:24px;font-size:10px;color:#888;border-top:1px solid #eee;padding-top:10px;display:flex;justify-content:space-between}
+    .sig{margin-top:40px;text-align:right;font-size:11px}
+    @media print{body{padding:16px}}
+  <\/style><\/head><body>
+    <h2>Test Report<\/h2>
+    <div class="meta">
+      <span><strong>Report ID:<\/strong> ${r.id}<\/span>
+      <span><strong>Date:<\/strong> ${r.date}<\/span>
+      <span><strong>Sample ID:<\/strong> ${s.id}<\/span>
+      <span><strong>Client:<\/strong> ${r.client}<\/span>
+      <span><strong>Material:<\/strong> ${r.material}<\/span>
+      <span><strong>Test Type:<\/strong> ${s.nabl==='nabl'?'NABL Accredited':'Non-NABL'}<\/span>
+      <span><strong>Standard:<\/strong> ${r.refStd||s.std||'—'}<\/span>
+      <span><strong>Tested by:<\/strong> ${r.tester||'—'}<\/span>
+    <\/div>
+    <div class="result-badge">${r.result}<\/div>
+    <table>
+      <tr>
+        <th style="width:32px">#<\/th>
+        <th>Test<\/th>
+        <th style="width:60px;text-align:center">Unit<\/th>
+        <th style="width:90px;text-align:center">Reported value<\/th>
+        <th style="width:100px;text-align:center">Spec / Limit<\/th>
+        <th>Statistics (n readings)<\/th>
+      <\/tr>
+      ${testRows}
+    <\/table>
+    ${r.remarks&&r.remarks!=='None'?`<div class="remarks"><strong>Remarks:<\/strong> ${r.remarks}<\/div>`:''}
+    <div class="sig"><br><br>____________________________<br>Authorised Signatory<br>Attuned Polymers Private Limited<\/div>
+    <div class="footer">
+      <span>Attuned Polymers Private Limited | ${LAB.address.split(',')[0]}, Mumbai<\/span>
+      <span>Generated: ${new Date().toLocaleDateString('en-IN')}<\/span>
+    <\/div>
+  <\/body><\/html>`);
+  w.document.close();w.print();
 }
 
-// -- CLIENTS ------------------------------------------------------------
+
 function addClient(){
   const company=document.getElementById('c-company').value.trim();if(!company){alert('Company name required.');return;}
   clients.push({company,contact:document.getElementById('c-contact').value,email:document.getElementById('c-email').value,phone:document.getElementById('c-phone').value,city:document.getElementById('c-city').value,gst:document.getElementById('c-gst').value});
