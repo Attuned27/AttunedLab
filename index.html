@@ -96,7 +96,6 @@ td.strong{color:var(--text);font-weight:500}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .form-row.full{grid-template-columns:1fr}
 .form-row.three{grid-template-columns:1fr 1fr 1fr}
-.form-row.three{grid-template-columns:1fr 1fr 1fr}
 .form-group{display:flex;flex-direction:column;gap:5px}
 label{font-size:12px;color:var(--text3);font-weight:500;letter-spacing:.3px}
 input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:8px 10px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:border .15s}
@@ -284,6 +283,7 @@ textarea{resize:vertical;min-height:60px}
       <button class="nav-item" onclick="showPage('pricelist')"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Price List</button>
       <button class="nav-item" onclick="showPage('invoices')"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="14" y2="14"/><line x1="8" y1="7" x2="10" y2="7"/></svg>Proforma Invoice</button>
       <button class="nav-item" onclick="showPage('sampreq')"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Sample Req.</button>
+      <button class="nav-item" onclick="showPage('settings')"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Company Settings</button>
     </nav>
     <div class="sidebar-footer"><div class="stat-pill"><span>Active samples</span><strong id="sb-active">0</strong></div></div>
   </div>
@@ -323,6 +323,25 @@ textarea{resize:vertical;min-height:60px}
         <div class="topbar-actions"><button class="btn btn-primary" onclick="openModal('pi')">+ New PI</button></div>
       </div>
       <div class="content"><div class="table-wrap"><table><thead><tr><th>PI No.</th><th>Client</th><th>Quote Ref</th><th>Amount</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody id="invoices-table"></tbody></table></div></div>
+    </div>
+    <div id="page-settings" class="hidden">
+      <div class="topbar"><div><div class="page-title">Company Settings</div><div class="page-sub">Details that appear on Proforma Invoices and reports</div></div>
+        <div class="topbar-actions"><button class="btn btn-primary" onclick="saveSettings()">Save settings</button></div>
+      </div>
+      <div class="content" style="max-width:760px">
+        <div class="section-header"><span class="section-title">Company details</span></div>
+        <div class="form-row full"><div class="form-group"><label>Company name</label><input id="st-name"></div></div>
+        <div class="form-row full"><div class="form-group"><label>Address</label><textarea id="st-address" style="min-height:70px"></textarea></div></div>
+        <div class="form-row three"><div class="form-group"><label>Telephone</label><input id="st-tel"></div><div class="form-group"><label>Email</label><input id="st-email"></div><div class="form-group"><label>Website</label><input id="st-website"></div></div>
+        <div class="form-row"><div class="form-group"><label>GSTIN</label><input id="st-gstin"></div><div class="form-group"><label>SAC code</label><input id="st-sac"></div></div>
+        <div class="divider"></div>
+        <div class="section-header"><span class="section-title">Bank details</span></div>
+        <div class="form-row"><div class="form-group"><label>Account holder name</label><input id="st-bname"></div><div class="form-group"><label>Bank name</label><input id="st-bbank"></div></div>
+        <div class="form-row"><div class="form-group"><label>Branch</label><input id="st-bbranch"></div><div class="form-group"><label>Account number</label><input id="st-baccount"></div></div>
+        <div class="form-row"><div class="form-group"><label>Account type</label><input id="st-btype"></div><div class="form-group"><label>IFSC code</label><input id="st-bifsc"></div></div>
+        <div class="form-row full"><div class="form-group"><label>IFSC note (optional)</label><input id="st-bnote"></div></div>
+        <div style="display:flex;gap:10px;margin-top:6px"><button class="btn btn-primary" onclick="saveSettings()">Save settings</button><button class="btn btn-ghost" onclick="resetSettings()">Reset to original</button><span id="st-msg" style="font-size:12px;color:var(--teal);align-self:center"></span></div>
+      </div>
     </div>
     <div id="page-sampreq" class="hidden">
       <div class="topbar">
@@ -370,9 +389,11 @@ textarea{resize:vertical;min-height:60px}
         </div>
       </div>
       <div class="form-row"><div class="form-group"><label>Client name *</label><input id="s-client" placeholder="Company name" list="client-names"><datalist id="client-names"></datalist></div><div class="form-group"><label>Contact / email</label><input id="s-email" placeholder="email@company.com"></div></div>
-      <div class="form-row"><div class="form-group"><label>Material type *</label><select id="s-material"><option value="">Select material</option><option>Natural Rubber (NR)</option><option>SBR</option><option>EPDM</option><option>NBR</option><option>CR (Neoprene)</option><option>Silicone</option><option>HNBR</option><option>CPE</option><option>Hypalon</option><option>Plastic</option><option>Latex</option><option>Adhesive</option><option>Other</option></select></div><div class="form-group"><label>Sample quantity / description</label><input id="s-qty" placeholder="e.g. 3 pieces, 500g"></div></div>
+      <div class="form-row"><div class="form-group"><label>Material type *</label><select id="s-material" onchange="onMaterialChange('s-material')"></select></div><div class="form-group"><label>Sample quantity / description</label><input id="s-qty" placeholder="e.g. 3 pieces, 500g"></div></div>
       <div class="form-row"><div class="form-group"><label>Testing type</label><select id="s-nabl"><option value="non-nabl">Non-NABL</option><option value="nabl">NABL</option></select></div><div class="form-group"><label>Priority</label><select id="s-priority"><option>Normal</option><option>Urgent</option><option>Express</option></select></div></div>
-      <div class="form-row full"><div class="form-group"><label>Tests requested *</label><div id="s-test-list" style="margin-top:6px"></div></div></div>
+      <div class="form-row full"><div class="form-group"><label>Tests requested *</label>
+        <div class="search-bar" style="width:100%;margin-top:4px"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="s-test-search" placeholder="Search tests e.g. tensile, hardness, ozone..." oninput="filterSampleTests()" style="width:100%"></div>
+        <div id="s-test-list" style="margin-top:6px"></div></div></div>
       <div class="form-row"><div class="form-group"><label>Expected delivery (days)</label><input id="s-days" type="number" value="7"></div><div class="form-group"><label>Reference standard</label><input id="s-std" placeholder="e.g. IS 3400, ASTM D412"></div></div>
       <div class="form-row full"><div class="form-group"><label>Remarks</label><textarea id="s-remarks" placeholder="Special instructions, conditioning required, etc."></textarea></div></div>
     </div>
@@ -386,6 +407,7 @@ textarea{resize:vertical;min-height:60px}
     <div class="modal-header"><div class="modal-title">Generate quotation</div><button class="btn btn-ghost btn-sm" onclick="closeModal('quote')">✕</button></div>
     <div class="modal-body">
       <div class="form-row"><div class="form-group"><label>Client name *</label><input id="q-client" placeholder="Company name" list="client-names2"><datalist id="client-names2"></datalist></div><div class="form-group"><label>Client email</label><input id="q-email" placeholder="email@company.com"></div></div>
+      <div class="form-row"><div class="form-group"><label>Material</label><select id="q-material" onchange="onMaterialChange('q-material')"></select></div><div></div></div>
       <div class="form-row three"><div class="form-group"><label>Testing type</label><select id="q-nabl" onchange="rebuildQuoteLines()"><option value="non-nabl">Non-NABL</option><option value="nabl">NABL</option></select></div><div class="form-group"><label>Reference / PO No.</label><input id="q-ref" placeholder="Optional"></div><div class="form-group"><label>Quote status</label><select id="q-status"><option value="Draft">Draft</option><option value="Sent">Sent</option><option value="Accepted">Accepted</option><option value="Rejected">Rejected</option></select></div></div>
       <div class="divider"></div>
 
@@ -732,7 +754,7 @@ function genId(p,a){return p+'-'+new Date().getFullYear()+'-'+String(a.length+1)
 function getRate(t,nabl){return nabl==='nabl'&&t.nabl!=null?t.nabl:t.nonNabl;}
 
 // -- NAVIGATION ---------------------------------------------------------
-const PAGES=['dashboard','samples','quotations','reports','clients','pricelist','invoices','sampreq'];
+const PAGES=['dashboard','samples','quotations','reports','clients','pricelist','invoices','sampreq','settings'];
 function showPage(p){
   PAGES.forEach(x=>document.getElementById('page-'+x).classList.toggle('hidden',x!==p));
   document.querySelectorAll('.nav-item').forEach(el=>{el.classList.remove('active');if(el.getAttribute('onclick')&&el.getAttribute('onclick').includes("'"+p+"'"))el.classList.add('active');});
@@ -744,13 +766,48 @@ function showPage(p){
   if(p==='pricelist')renderPriceList();
   if(p==='invoices')renderInvoices();
   if(p==='sampreq')initSampleReq();
+  if(p==='settings')loadSettingsForm();
+}
+
+// -- MATERIALS --------------------------------------------------------
+const BASE_MATERIALS=['Rubber','Glass','Leather','Natural Rubber (NR)','SBR','EPDM','NBR','CR (Neoprene)','Silicone','HNBR','CPE','Hypalon','Plastic','Latex','Adhesive','Other'];
+let customMaterials=JSON.parse(localStorage.getItem('rl3-materials')||'[]');
+function materialOptionsHTML(sel){
+  const all=[...BASE_MATERIALS.filter(m=>m!=='Other'),...customMaterials,'Other'];
+  return '<option value="">Select material</option>'+all.map(m=>`<option${m===sel?' selected':''}>${m}</option>`).join('')+'<option value="__add__">+ Add custom material…</option>';
+}
+function refreshMaterialSelects(selectIds){
+  ['s-material','q-material'].forEach(id=>{
+    const e=document.getElementById(id);if(!e)return;
+    const cur=e.value==='__add__'?'':e.value;
+    e.innerHTML=materialOptionsHTML(cur);
+    if(cur&&e.value!==cur){e.insertAdjacentHTML('beforeend',`<option selected>${cur}</option>`);}
+  });
+}
+function onMaterialChange(id){
+  const e=document.getElementById(id);
+  if(e.value!=='__add__')return;
+  const name=(prompt('Enter the new material name:')||'').trim();
+  if(name){
+    const exists=[...BASE_MATERIALS,...customMaterials].find(m=>m.toLowerCase()===name.toLowerCase());
+    const final=exists||name;
+    if(!exists){customMaterials.push(name);localStorage.setItem('rl3-materials',JSON.stringify(customMaterials));}
+    refreshMaterialSelects();
+    e.value=final;
+  } else { e.value=''; }
+}
+function setMaterial(id,val){
+  const e=document.getElementById(id);if(!e)return;
+  e.innerHTML=materialOptionsHTML(val||'');
+  if(val&&e.value!==val){e.insertAdjacentHTML('beforeend',`<option selected>${val}</option>`);}
+  e.value=val||'';
 }
 
 // -- MODALS -------------------------------------------------------------
 function openModal(m){
   updateClientDatalist();
   if(m==='sample'){
-    buildSampleTestList();
+    buildSampleTestList();setMaterial('s-material','');
     // populate quote link dropdown
     const sel=document.getElementById('s-quote-link');
     if(sel){
@@ -759,7 +816,7 @@ function openModal(m){
     }
     document.getElementById('s-link-badge').textContent='';
   }
-  if(m==='quote'){quoteLines=[];buildQuoteSelector();renderQuoteLines();calcTotal();}
+  if(m==='quote'){quoteLines=[];buildQuoteSelector();renderQuoteLines();calcTotal();setMaterial('q-material','');}
   if(m==='importclients'){openImportModal();return;}
   if(m==='addtest'){openAddTestModal(null);return;}
   if(m==='pi'){openPIModal(null);return;}
@@ -792,7 +849,19 @@ function updateClientDatalist(){
 }
 
 // -- SAMPLE TEST SELECTOR -----------------------------------------------
+function filterSampleTests(){
+  const q=(document.getElementById('s-test-search')?.value||'').toLowerCase().trim();
+  document.querySelectorAll('#s-test-list .test-category').forEach(cat=>{
+    let any=false;
+    cat.querySelectorAll('.test-check-item').forEach(it=>{
+      const show=!q||it.textContent.toLowerCase().includes(q)||cat.querySelector('.test-cat-header').textContent.toLowerCase().includes(q);
+      it.style.display=show?'':'none';if(show)any=true;
+    });
+    cat.style.display=any?'':'none';
+  });
+}
 function buildSampleTestList(){
+  const ss=document.getElementById('s-test-search');if(ss)ss.value='';
   const cats=[...new Set(PRICE_DATA.map(t=>t.cat))];
   document.getElementById('s-test-list').innerHTML=cats.map(cat=>{
     const tests=PRICE_DATA.filter(t=>t.cat===cat);
@@ -956,6 +1025,7 @@ function onQuoteLink(){
   document.getElementById('s-client').value=q.client||'';
   document.getElementById('s-email').value=q.email||'';
   document.getElementById('s-nabl').value=q.nabl||'non-nabl';
+  if(q.material)setMaterial('s-material',q.material);
 
   // build list of test names from quote lines
   const testNames=new Set();
@@ -1082,7 +1152,7 @@ function toggleAgeingTests(temp){
   if(!cb.checked){panel.classList.add('hidden');panel.innerHTML='';return;}
   const nabl=document.getElementById('q-nabl').value;
   const shownGroups=new Set();
-  let html='<div style="font-size:11px;color:var(--amber);font-weight:600;margin-bottom:6px">Tests after '+temp+'°C ageing:</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">';
+  let html='<div style="font-size:11px;color:var(--amber);font-weight:600;margin-bottom:6px">Tests after '+temp+'°C ageing:</div><input type="text" placeholder="Search tests..." oninput="filterAgeingTests(\''+temp+'\',this.value)" style="width:100%;font-size:11px;padding:4px 7px;margin-bottom:6px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">';
   AGEING_TESTS.forEach(t=>{
     if(t.groupId){
       if(shownGroups.has(t.groupId))return;
@@ -1104,6 +1174,11 @@ function toggleAgeingTests(temp){
   html+='</div>';
   panel.innerHTML=html;
   panel.classList.remove('hidden');
+}
+
+function filterAgeingTests(temp,val){
+  const q=(val||'').toLowerCase().trim();
+  document.querySelectorAll('#at-'+temp+' label').forEach(l=>{l.style.display=(!q||l.textContent.toLowerCase().includes(q))?'':'none';});
 }
 
 function getAgeingTestsForTemp(temp){
@@ -1242,7 +1317,7 @@ function addQuote(){
     const tests=getAgeingTestsForTemp(temp);
     if(tests.length)ageingSubTests[temp]=tests;
   });
-  quotes.unshift({id:genId('QT',quotes),client,email:document.getElementById('q-email').value,ref:document.getElementById('q-ref').value,tests:testNames,lines:JSON.parse(JSON.stringify(quoteLines)),condLines,ozoneLine,ageingSubTests,mouldAmt:mould,disc,gstPct,nabl,amount:total,status:qStatus,date:new Date().toLocaleDateString('en-IN')});
+  quotes.unshift({id:genId('QT',quotes),client,material:document.getElementById('q-material')?.value||'',email:document.getElementById('q-email').value,ref:document.getElementById('q-ref').value,tests:testNames,lines:JSON.parse(JSON.stringify(quoteLines)),condLines,ozoneLine,ageingSubTests,mouldAmt:mould,disc,gstPct,nabl,amount:total,status:qStatus,date:new Date().toLocaleDateString('en-IN')});
   // if editing, replace existing quote
   const editId=document.getElementById('modal-quote').dataset.editId;
   if(editId){
@@ -1284,6 +1359,7 @@ function editQuote(id){
   });
   renderQuoteLines();
   document.getElementById('q-client').value=q.client||'';
+  setMaterial('q-material',q.material||'');
   document.getElementById('q-email').value=q.email||'';
   document.getElementById('q-ref').value=q.ref||'';
   document.getElementById('q-nabl').value=q.nabl||'non-nabl';
@@ -1488,7 +1564,7 @@ function addSample(){
   samples.unshift({id:genId('SMP',samples),client,email:document.getElementById('s-email').value,material,qty:document.getElementById('s-qty').value,tests,nabl:document.getElementById('s-nabl').value,priority:document.getElementById('s-priority').value,days:document.getElementById('s-days').value,std:document.getElementById('s-std').value,remarks:document.getElementById('s-remarks').value,linkedQuote,status:'Received',date:new Date().toLocaleDateString('en-IN')});
   save();closeModal('sample');
   ['s-client','s-email','s-qty','s-remarks','s-std'].forEach(i=>document.getElementById(i).value='');
-  document.getElementById('s-material').value='';document.getElementById('s-days').value='7';
+  setMaterial('s-material','');document.getElementById('s-days').value='7';
   const ql=document.getElementById('s-quote-link');if(ql)ql.value='';
   const lb=document.getElementById('s-link-badge');if(lb)lb.textContent='';
   renderSamples();renderDash();
@@ -1580,9 +1656,10 @@ function updateReportFields(){
       <div id="direct-${key}" style="display:none">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div class="form-group"><label>Reported value *</label><input id="rdirect-${key}" placeholder="Enter value" style="font-size:13px;padding:6px 8px;font-family:var(--mono)" oninput="updatePreview()"></div>
-          <div class="form-group"><label>Spec / Limit</label><input id="rs-${key}" placeholder="e.g. min 12 MPa" style="font-size:12px;padding:6px 8px" oninput="updatePreview()"></div>
         </div>
       </div>
+      <!-- Spec / limit: shown in both modes -->
+      <div class="form-group" style="margin-top:10px;max-width:320px"><label>Spec / Limit</label><input id="rs-${key}" placeholder="e.g. min 12 MPa" style="font-size:12px;padding:6px 8px" oninput="updatePreview()"></div>
     </div>`;
   }).join('');
 
@@ -1715,7 +1792,7 @@ ${rows}
 ----------------------------------------------
 Remarks: ${remarks}
 ==============================================
-Attuned Polymers Private Limited`;
+${LAB.name}`;
 }
 
 function addReport(){
@@ -1832,9 +1909,9 @@ function printReport(id){
       ${testRows}
     <\/table>
     ${r.remarks&&r.remarks!=='None'?`<div class="remarks"><strong>Remarks:<\/strong> ${r.remarks}<\/div>`:''}
-    <div class="sig"><br><br>____________________________<br>Authorised Signatory<br>Attuned Polymers Private Limited<\/div>
+    <div class="sig"><br><br>____________________________<br>Authorised Signatory<br>${LAB.name}<\/div>
     <div class="footer">
-      <span>Attuned Polymers Private Limited | ${LAB.address.split(',')[0]}, Mumbai<\/span>
+      <span>${LAB.name} | ${LAB.address}<\/span>
       <span>Generated: ${new Date().toLocaleDateString('en-IN')}<\/span>
     <\/div>
   <\/body><\/html>`);
@@ -2100,7 +2177,7 @@ function printSampleReq(){
   <\/style><\/head><body>
     <h2>Sample Requirements</h2>
     <div class="meta"><strong>No. of samples:</strong> ${numSamples} &nbsp;&nbsp; <strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}<br>
-    Generated by RubberLab — Attuned Polymers Private Limited</div>
+    Generated by RubberLab — ${LAB.name}</div>
     <table>
       <tr><th>Test</th><th>Standard</th><th>Specimen Type</th><th>Dimensions / Form</th><th style="text-align:center">Pieces Required</th></tr>
       ${tableRows.join('')}
@@ -2223,6 +2300,28 @@ const LAB = {
     ifscNote: '5th is Zero and last letter is O'
   }
 };
+
+const LAB_DEFAULT = JSON.parse(JSON.stringify(LAB));
+(function(){try{const s=JSON.parse(localStorage.getItem('rl3-lab')||'null');if(s){Object.assign(LAB,s);LAB.bank=Object.assign({},LAB_DEFAULT.bank,s.bank||{});}}catch(e){}})();
+const ST_MAP={'st-name':'name','st-address':'address','st-tel':'tel','st-email':'email','st-website':'website','st-gstin':'gstin','st-sac':'sac'};
+const ST_BANK={'st-bname':'name','st-bbank':'bank','st-bbranch':'branch','st-baccount':'account','st-btype':'type','st-bifsc':'ifsc','st-bnote':'ifscNote'};
+function loadSettingsForm(){
+  Object.entries(ST_MAP).forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.value=LAB[k]||'';});
+  Object.entries(ST_BANK).forEach(([id,k])=>{const e=document.getElementById(id);if(e)e.value=LAB.bank[k]||'';});
+}
+function saveSettings(){
+  Object.entries(ST_MAP).forEach(([id,k])=>{LAB[k]=document.getElementById(id).value.trim();});
+  Object.entries(ST_BANK).forEach(([id,k])=>{LAB.bank[k]=document.getElementById(id).value.trim();});
+  if(!LAB.name){alert('Company name cannot be empty.');return;}
+  localStorage.setItem('rl3-lab',JSON.stringify(LAB));
+  const m=document.getElementById('st-msg');if(m){m.textContent='Saved. New invoices and reports will use these details.';setTimeout(()=>m.textContent='',4000);}
+}
+function resetSettings(){
+  if(!confirm('Reset all company and bank details to the original values?'))return;
+  localStorage.removeItem('rl3-lab');
+  Object.assign(LAB,JSON.parse(JSON.stringify(LAB_DEFAULT)));
+  loadSettingsForm();
+}
 
 let proformas = JSON.parse(localStorage.getItem('rl3-proformas')||'[]');
 let piLines = []; // [{desc, basicValue, samples}]
